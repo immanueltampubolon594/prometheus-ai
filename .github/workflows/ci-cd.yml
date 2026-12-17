@@ -1,0 +1,41 @@
+name: Prometheus Enterprise CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install Dependencies
+      run: |
+        pip install flake8 pytest
+        pip install -r services/api-gateway/requirements.txt
+
+    - name: Lint with Flake8
+      run: |
+        # Menghentikan build jika ada error syntax
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+    - name: Test with Pytest
+      run: |
+        pytest services/api-gateway/tests/
+
+  docker-build:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Build Docker Image
+      run: |
+        docker build -t prometheus-api:latest ./services/api-gateway
+        echo "✅ Docker Image Built Successfully!"
